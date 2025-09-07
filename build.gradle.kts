@@ -1,38 +1,55 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.gradle.jvm.tasks.Jar
 
 plugins {
     kotlin("jvm") version "1.7.10"
     application
 }
 
+group = "io.lucin"
+version = "1.0"
+
 application {
     mainClass.set("io.lucin.MainKt")
 }
 
-group = "io.lucin"
-version = "1.0"
-
 repositories {
     mavenCentral()
-    maven(url = "https://jitpack.io")
+    // Only use Zelaux’s repo (no JitPack, avoids commit hashes)
+    maven {
+        url = uri("https://raw.githubusercontent.com/Zelaux/MindustryRepo/master/repository")
+    }
 }
 
 dependencies {
     val mindustryVersion = "v146"
-    implementation("com.github.Anuken.Arc:arcnet:$mindustryVersion")
-    implementation("com.github.Anuken.Arc:arc-core:$mindustryVersion")
+
+    // Mindustry Core
     implementation("com.github.Anuken.Mindustry:core:$mindustryVersion")
 
-    testImplementation(kotlin("test"))
+    // Arc + required submodules
+    implementation("com.github.Anuken.Arc:arc-core:$mindustryVersion")
+    implementation("com.github.Anuken.Arc:flabel:$mindustryVersion")
+    implementation("com.github.Anuken.Arc:freetype:$mindustryVersion")
+    implementation("com.github.Anuken.Arc:g3d:$mindustryVersion")
+    implementation("com.github.Anuken.Arc:fx:$mindustryVersion")
+    implementation("com.github.Anuken.Arc:arcnet:$mindustryVersion")
 }
 
-tasks.jar {
+tasks.named<Jar>("jar") {
     manifest {
-        attributes["Main-Class"] = application.mainClass
+        attributes["Main-Class"] = application.mainClass.get()
     }
 
     archiveFileName.set("uwu.jar")
-    from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
+
+    // Fat jar with dependencies
+    from({
+        configurations.runtimeClasspath.get()
+            .filter { it.name.endsWith("jar") }
+            .map { zipTree(it) }
+    })
+
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
 
